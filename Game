@@ -1,0 +1,299 @@
+import random
+import time
+import sys
+
+def typewriter(text):
+    for char in text:
+        sys.stdout.write(char)
+        sys.stdout.flush()
+        time.sleep(0.02)
+    print()
+
+class Character:
+    def __init__(self, name, fruit_id, fruit_info):
+        self.name = name
+        self.fruit_id = str(fruit_id)
+        self.fruit_name = fruit_info["name"]
+        self.hp = fruit_info["hp"]
+        self.max_hp = fruit_info["hp"]
+        self.attack = fruit_info["atk"]
+        self.moves = fruit_info["moves"]
+        self.level = 1
+        self.exp = 0
+        self.bounty = 0
+        self.haki_uses = 1
+        self.max_haki = 1
+        self.crew = []
+        self.items = []
+        self.atk_bought = 0
+        self.hp_bought = 0
+        self.haki_bought = 0 
+        self.is_awakened = False 
+
+    def is_alive(self):
+        return self.hp > 0
+
+    def check_levelup(self):
+        if self.exp >= 100:
+            self.level += 1
+            self.exp = 0
+            self.max_hp += 60
+            self.hp = self.max_hp
+            self.attack += 15
+            print(f"\n ✨ LEVEL UP! {self.name} is now Level {self.level}! ✨ ")
+            if self.level == 4:
+                self.unlock_awakening()
+
+    def unlock_awakening(self):
+        awakenings = {
+            "1": ("GEAR 5: SUN GOD NIKA", ["Gum-Gum Gatling", "Lightning Bolt", "Bajrang Gun"]),
+            "2": ("FLAME EMPEROR", ["Fire Fist", "Fire Pillar", "Entei"]),
+            "3": ("SURGEON OF DEATH (AWAKENED)", ["K-ROOM", "Anesthesia", "Gamma Knife"]),
+            "4": ("ROB LUCCI: HYBRID FORM", ["Finger Pistol", "Tempest Kick", "Rokuogan"]),
+            "5": ("SOUL QUEEN: BIG MOM", ["Soul Pocus", "Prometheus", "Maser Cannon"]),
+            "6": ("GARP: HERO OF THE MARINES", ["Iron Fist", "Cannonball", "Galaxy Impact"]),
+            "7": ("WHITEBEARD: WORLD SHAKER", ["Sea Tilt", "Gekishin", "Quake Punch"]),
+            "8": ("VENOM DEMON: MAGELLAN", ["Hydra", "Chilly Breath", "Hell's Judgment"]),
+            "9": ("KIZARU: LIGHT SPEED", ["Yata Mirror", "Jewel of Light", "Light Kick"]),
+            "10": ("GOD OF THUNDER: ENEL", ["El Thor", "Sango", "Raigo"])
+        }
+        res = awakenings.get(self.fruit_id)
+        if res:
+            self.fruit_name, self.moves = res
+            self.attack += 55
+            self.max_hp += 400
+            self.hp = self.max_hp
+            self.is_awakened = True
+            print(f"\n 🌟☀️ 『 HEARTBEAT OF LIBERATION 』 ☀️🌟 ")
+            print(f" 🔥 FRUIT AWAKENED: {self.fruit_name}! 🔥 ")
+
+    def attack_target(self, target, move_idx, is_haki=False):
+        multipliers = [1.0, 1.5, 2.2]
+        move_name = self.moves[move_idx]
+        
+        prefixes = {
+            "1": "GOMU GOMU NO...", "2": "HIKEN...", "3": "ROOM: ", 
+            "4": "ROKUOGAN...", "5": "LIFE OR...", "6": "GALAXY...",
+            "7": "GURAGURA...", "8": "VENOM...", "9": "YASAKANI...", "10": "MAMARAGAN..."
+        }
+        prefix = prefixes.get(self.fruit_id, "ATTACK: ")
+        
+        item_boost = 1.3 if "Wado Ichimonji" in self.items else 1.0
+        if "Raid Suit" in self.items: item_boost += 0.2
+        if "Enma" in self.items: 
+            item_boost += 0.5
+            drain = int(self.max_hp * 0.05)
+            self.hp = max(1, self.hp - drain)
+            print(f" 🟣🗡️  ENMA DRAINS YOUR SPIRIT! (-{drain} HP) 🟣 ")
+            
+        base_dmg = random.randint(self.attack - 5, self.attack + 5) * item_boost
+        total_dmg = int(base_dmg * multipliers[move_idx])
+        
+        if self.is_awakened:
+            print(f" ✨🌈 [AWAKENED POWER: The environment turns into {self.fruit_name.split(':')[0]}!] 🌈✨ ")
+
+        # --- SPECIAL ABILITIES (OFFENSIVE) ---
+        if self.fruit_id == "3" and random.random() < 0.15: # Op-Op Lifesteal
+            heal = int(total_dmg * 0.3)
+            self.hp = min(self.max_hp, self.hp + heal)
+            print(f" 🏥 SURGERY: {self.name} recovered {heal} HP! 🏥 ")
+
+        if is_haki: 
+            total_dmg *= 3
+            print(f"\n ⚡👑 「 I will be the one to stand at the top! 」 👑⚡ ")
+            print(f" 🌀 THE HEAVENS SPLIT! Conqueror's Haki Infusion! 🌀 ")
+            
+        print(f" 🗣️  {prefix} {move_name.upper()}!! ")
+        print(f" 💥 {self.name} dealt {total_dmg} DMG! 💥 ")
+        target.hp = max(0, target.hp - total_dmg)
+
+def trigger_random_event(player, stage_multiplier):
+    if random.random() > 0.2:
+        events = ["Marine Ambush", "Treasure Chest", "Tontatta Tribe", "Mink Tribe", "Bounty Hunter"]
+        event = random.choice(events)
+        print(f"\n 📢 ⚓ EVENT: {event}! 📢 ")
+        
+        if event == "Marine Ambush":
+            m_hp = int(300 * stage_multiplier)
+            m_atk = int(35 * stage_multiplier)
+            battle(player, Character("Vice Admiral", "0", {"name": "Haki Blade", "hp": m_hp, "atk": m_atk, "moves": ["Slash", "Pressure", "Blast"]}), True)
+            open_shop(player)
+        elif event == "Treasure Chest":
+            gold = random.randint(1000000, 2500000)
+            player.bounty += gold
+            print(f" 💰💎 You found a huge chest! +{gold:,} Berries! 💎💰 ")
+        elif event == "Tontatta Tribe":
+            print(" 🧚 The Tontatta offer a gift for a 'Hero'! ")
+            print(" 🛡️  Received: Raid Suit! (+20% Damage & Stealth) ")
+            player.items.append("Raid Suit")
+        elif event == "Mink Tribe":
+            print(" 🐺 The Minks share their Electro! ")
+            player.attack += 20
+            print(" ⚡ Your attacks now crackle with electricity! (+20 ATK) ⚡ ")
+        elif event == "Bounty Hunter":
+            h_hp = int(450 * stage_multiplier)
+            h_atk = int(45 * stage_multiplier)
+            hunters = [
+                Character("Eustass Kid 🧲", "0", {"name": "Jiki-Jiki", "hp": h_hp, "atk": h_atk, "moves": ["Punk Vice", "Punk Gibson", "Damned Punk"]}),
+                Character("Killer ⚔️", "0", {"name": "Scythes", "hp": int(h_hp*0.8), "atk": int(h_atk*1.1), "moves": ["Spinning Slash", "Decapitation", "Sonic Scythe"]}),
+                Character("Basil Hawkins 🃏", "0", {"name": "Straw", "hp": h_hp, "atk": h_atk, "moves": ["Straw Man", "Nail Spit", "Life Card"]}),
+                Character("Scratchmen Apoo 🎹", "0", {"name": "Music", "hp": int(h_hp*0.7), "atk": h_atk, "moves": ["Scratch", "Don", "Explosive Symphony"]})
+            ]
+            battle(player, random.choice(hunters), True)
+            open_shop(player)
+
+def open_shop(player):
+    while True:
+        print(f"\n --- 💰 MERCHANT SHIP (Bounty: {player.bounty:,} ฿) --- ")
+        print(f" 1. 🍖 Meat (Full Heal) - 300k \n 2. ⚔️ ATK Training ({player.atk_bought}/4) - 1.5M \n 3. 💪 HP Training ({player.hp_bought}/4) - 1.5M \n 4. 🌀 Haki Mastery ({player.haki_bought}/4) - 3M \n 5. 🗡️  Enma (Cursed Boost) - 5M \n 6. ⛵ Set Sail ")
+        c = input(" Choice: ")
+        if c == "1" and player.bounty >= 300000:
+            player.hp = player.max_hp
+            player.bounty -= 300000
+            print(" 😋 Delicious! HP Restored! ")
+        elif c == "2" and player.atk_bought < 4 and player.bounty >= 1500000:
+            player.attack += 30
+            player.atk_bought += 1
+            player.bounty -= 1500000
+            print(" ⚔️ You've grown stronger! ")
+        elif c == "3" and player.hp_bought < 4 and player.bounty >= 1500000:
+            player.max_hp += 150
+            player.hp += 150
+            player.hp_bought += 1
+            player.bounty -= 1500000
+            print(" 💪 Your endurance has increased! ")
+        elif c == "4" and player.haki_bought < 4 and player.bounty >= 3000000:
+            player.max_haki += 1
+            player.haki_bought += 1
+            player.bounty -= 3000000
+            print(" 🌀 Your spirit is overwhelming! ")
+        elif c == "5" and "Enma" not in player.items and player.bounty >= 5000000:
+            player.items.append("Enma")
+            player.bounty -= 5000000
+            print(" 🟣🗡️  You wield the cursed blade Enma! Massive ATK, but it drains HP! ")
+        elif c == "6": break
+        else: print(" ❌ Invalid choice or Limit reached! ")
+
+def battle(player, enemy, is_event=False):
+    icon = "👹" if not is_event else "⚓"
+    print(f"\n --- {icon} {'ENCOUNTER' if is_event else 'BOSS'}: {enemy.name} {icon} --- ")
+    player.haki_uses = player.max_haki
+    poisoned = False
+    
+    while player.is_alive() and enemy.is_alive():
+        print(f"\n ❤️ {player.name}: {player.hp}/{player.max_hp} | 🖤 {enemy.name}: {enemy.hp} ")
+        print(f" 1-3. Attacks ⚔️ | 4. Conq Haki 🌀 ({player.haki_uses}) | 5. Obs Haki 👁️ ")
+        choice = input(" Action: ")
+        enemy_can_attack = True
+        
+        if choice in ["1", "2", "3"]:
+            player.attack_target(enemy, int(choice)-1)
+            if player.fruit_id == "8": poisoned = True # Magellan poisons on hit
+        elif choice == "4" and player.haki_uses > 0:
+            player.attack_target(enemy, 2, True)
+            player.haki_uses -= 1
+            if player.fruit_id == "8": poisoned = True
+        elif choice == "5":
+            print(f" 👁️ {player.name} peers into the future... 👁️ ")
+            if random.random() > 0.4:
+                print(f" 💨 ⚡ DODGED! {player.name} counters perfectly! ⚡ ")
+                player.attack_target(enemy, 0)
+                enemy_can_attack = False
+            else: print(" ❌ Focus lost! The dodge failed! ❌ ")
+        else: continue
+        
+        # Venom Poison Tick
+        if poisoned and enemy.is_alive():
+            p_dmg = int(enemy.hp * 0.1) + 20
+            enemy.hp = max(0, enemy.hp - p_dmg)
+            print(f" 🧪☠️  POISON: {enemy.name} suffers {p_dmg} damage from toxins! ☠️🧪 ")
+
+        if enemy.is_alive() and enemy_can_attack:
+            # Special Defensive Abilities
+            if player.fruit_id in ["2", "9", "10"] and random.random() < 0.15: # Logias
+                time.sleep(0.4)
+                print(f" ✨🌫️  LOGIA PASSIVE: {enemy.name}'s attack passed right through you! 🌫️✨")
+            elif player.fruit_id == "5" and random.random() < 0.10: # Soul-Soul Stun
+                time.sleep(0.4)
+                print(f" 👻😱 SOUL POCUS: {enemy.name} is paralyzed by fear and misses a turn! 👻 ")
+            else:
+                time.sleep(0.4)
+                # Gum-Gum Blunt Resistance (10% dmg reduction)
+                if player.fruit_id == "1":
+                    old_hp = player.hp
+                    enemy.attack_target(player, random.randint(0, 2))
+                    dmg_taken = old_hp - player.hp
+                    if dmg_taken > 0:
+                        reduction = int(dmg_taken * 0.1)
+                        player.hp += reduction
+                        print(f" 🎈 BOUNCE: Gum-Gum resistance reduced damage by {reduction}! 🎈 ")
+                else:
+                    enemy.attack_target(player, random.randint(0, 2))
+            
+    if player.is_alive() and is_event:
+        win_reward = 1500000
+        player.bounty += win_reward
+        player.exp += 30
+        print(f" 🎉 Victory! Gained {win_reward:,} Berries from the encounter! 🎉 ")
+        player.check_levelup()
+            
+    return player.is_alive()
+
+def start_game():
+    print("="*45 + "\n 🌊  ONE PIECE: GRAND ADVENTURE  🌊 \n" + "="*45)
+    fruits = {
+        "1": {"name": "Gum-Gum 👒", "hp": 160, "atk": 25, "moves": ["Pistol", "Bazooka", "Gatling"]},
+        "2": {"name": "Flame-Flame 🔥", "hp": 150, "atk": 32, "moves": ["Fire Gun", "Fire Pillar", "Fire Fist"]},
+        "3": {"name": "Op-Op 🏥", "hp": 140, "atk": 35, "moves": ["Amputate", "Shambles", "Gamma Knife"]},
+        "4": {"name": "Leopard 🐆", "hp": 180, "atk": 30, "moves": ["Finger Pistol", "Tempest Kick", "Rokuogan"]},
+        "5": {"name": "Soul-Soul 👻", "hp": 200, "atk": 28, "moves": ["Soul Slash", "Prometheus", "Zeus Bolt"]},
+        "6": {"name": "Garp Style 👊", "hp": 230, "atk": 40, "moves": ["Haki Punch", "Heavy Toss", "Galaxy Impact"]},
+        "7": {"name": "Tremor-Tremor 🌍", "hp": 170, "atk": 45, "moves": ["Crack", "Tilt", "Shatter"]},
+        "8": {"name": "Venom-Venom 🧪", "hp": 210, "atk": 38, "moves": ["Hydra", "Venom Road", "Doku Gumo"]},
+        "9": {"name": "Light-Light ✨", "hp": 150, "atk": 38, "moves": ["Spark", "Beams", "Light Speed Hit"]},
+        "10": {"name": "Rumble-Rumble ⚡", "hp": 145, "atk": 42, "moves": ["El Thor", "Thunderbolt", "Raigo"]}
+    }
+    
+    name = input(" Enter Pirate Name: ")
+    for k, v in fruits.items(): print(f" {k}. {v['name']} ")
+    f_choice = input(" Select Fruit (1-10): ")
+    player = Character(name, f_choice, fruits.get(f_choice, fruits["6"]))
+
+    bosses = [
+        Character("Arlong 🦈", "0", {"name": "Fishman", "hp": 200, "atk": 20, "moves": ["Bite", "Dart", "Water"]}),
+        Character("Sir Crocodile 🏜️", "0", {"name": "Logia", "hp": 380, "atk": 32, "moves": ["Spada", "Sables", "Death"]}),
+        Character("Rob Lucci 🐆", "0", {"name": "CP9", "hp": 650, "atk": 48, "moves": ["Pistol", "Kick", "Rokuogan"]}),
+        Character("Shiki the Golden Lion 🦁", "0", {"name": "Golden Lion", "hp": 1200, "atk": 75, "moves": ["Lion Head", "Floating Rocks", "Sword Dance"]}),
+        Character("Donquixote Doflamingo 🕶️", "0", {"name": "Warlord", "hp": 1500, "atk": 80, "moves": ["Saw", "Heat", "Thread"]}),
+        Character("Charlotte Katakuri 🍩", "0", {"name": "Commander", "hp": 2000, "atk": 95, "moves": ["Diced", "Power", "Buzz"]}),
+        Character("Big Mom 🎂", "0", {"name": "Yonko", "hp": 2600, "atk": 110, "moves": ["Ikoku", "Cognac", "Maser Cannon"]}),
+        Character("Kaido of the Beasts 🐲", "0", {"name": "Yonko", "hp": 3200, "atk": 125, "moves": ["Bagua", "Breath", "Twister"]}),
+        Character("Fleet Admiral Akainu 🌋", "0", {"name": "Admiral", "hp": 4500, "atk": 150, "moves": ["Hound", "Eruption", "Hellhound"]}),
+        Character("Blackbeard 🌑", "0", {"name": "Yonko", "hp": 6000, "atk": 170, "moves": ["Black Hole", "Quake", "Vortex"]}),
+        Character("Imu 👁️", "0", {"name": "The Void", "hp": 9500, "atk": 210, "moves": ["Void Arrow", "Erase", "Mother Flame"]})
+    ]
+
+    for i, boss in enumerate(bosses):
+        if not battle(player, boss):
+            print("\n ☠️  GAME OVER: YOUR LEGEND ENDS IN THE DEEP... ☠️ ")
+            return
+        
+        win_reward = 2500000
+        player.bounty += win_reward
+        player.exp += 50
+        print(f"\n 🎉 {boss.name} defeated! Gained {win_reward:,} Berries! 🎉 ")
+        player.check_levelup()
+        
+        if boss.name != "Imu 👁️":
+            open_shop(player)
+            scaling = 1.0 + (i * 0.25) 
+            trigger_random_event(player, scaling)
+            time.sleep(1)
+    
+    print("\n 🏆 ⭐ THE ONE PIECE IS YOURS! YOU ARE THE PIRATE KING! ⭐ 🏆 ")
+
+while True:
+    start_game()
+    if input("\n 🔄 Play Again? (y/n): ").lower() != 'y': 
+        print(" Farewell, King of the Seas! 👋 ")
+        break
